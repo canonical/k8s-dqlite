@@ -51,6 +51,15 @@ jobs:
           path: microk8s
           ref: master
 
+      - name: Download k8s-dqlite binary
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: k8s-dqlite-binary
+          path: bin/static/
+
+      - name: Make binaries executable
+        run: chmod +x bin/static/k8s-dqlite bin/static/dqlite
+
       - name: Install MicroK8s
         run: |
           sudo snap install microk8s --classic --channel=latest/stable
@@ -58,6 +67,15 @@ jobs:
           mkdir -p ~/.kube
           sudo chown -R $USER ~/.kube
           # Wait for MicroK8s to be ready
+          sudo microk8s status --wait-ready --timeout=300
+
+      - name: Patch MicroK8s with built k8s-dqlite
+        run: |
+          sudo cp bin/static/k8s-dqlite /tmp/k8s-dqlite
+          sudo cp bin/static/dqlite /tmp/dqlite
+          sudo mount --bind /tmp/k8s-dqlite /snap/microk8s/current/bin/k8s-dqlite
+          sudo mount --bind /tmp/dqlite /snap/microk8s/current/bin/dqlite
+          sudo systemctl restart snap.microk8s.daemon-k8s-dqlite.service
           sudo microk8s status --wait-ready --timeout=300
 
       - name: Run MicroK8s smoke test
@@ -69,6 +87,11 @@ jobs:
         run: |
           # Check that dqlite service is running
           sudo systemctl is-active snap.microk8s.daemon-k8s-dqlite.service
+
+          # Verify patched binaries are bind-mounted
+          findmnt /snap/microk8s/current/bin/k8s-dqlite
+          cmp /tmp/k8s-dqlite /snap/microk8s/current/bin/k8s-dqlite
+          cmp /tmp/dqlite /snap/microk8s/current/bin/dqlite
           
           # Show k8s-dqlite process info
           ps aux | grep k8s-dqlite | grep -v grep || true
