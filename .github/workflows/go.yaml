@@ -139,8 +139,14 @@ jobs:
           CGO_LDFLAGS: -L${{ github.workspace }}/hack/.deps/static/lib -ldqlite -luv -llz4 -lsqlite3 -Wl,-z,stack-size=1048576
         run: |
           set -o pipefail
+          TARGET_ENV_HASH=$(sha256sum hack/env.sh | awk '{print $1}')
           git fetch origin $BASE_BRANCH
           git reset --hard $BASE_SHA
+          BASE_ENV_HASH=$(sha256sum hack/env.sh | awk '{print $1}')
+          if [ "$TARGET_ENV_HASH" != "$BASE_ENV_HASH" ]; then
+            rm -rf hack/.deps/static hack/.build/static
+            hack/static-dqlite.sh
+          fi
           go test                           \
               -timeout 1h                   \
               -tags libsqlite3 -v -p 1 ./...  \
