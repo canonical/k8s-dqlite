@@ -21,7 +21,9 @@ if [ ! -f "${BUILD_DIR}/libtirpc/src/libtirpc.la" ]; then
     cd libtirpc
     chmod +x autogen.sh
     ./autogen.sh > /dev/null
-    ./configure --disable-gssapi > /dev/null
+    # libtirpc uses K&R-style declarations, which are invalid in C23 (the
+    # default since GCC 15, e.g. Ubuntu 26.04).
+    ./configure --disable-gssapi CFLAGS="${CFLAGS:-} -std=gnu17" > /dev/null
     make -j > /dev/null
   )
 fi
@@ -91,8 +93,13 @@ if [ ! -f "${BUILD_DIR}/dqlite/libdqlite.la" ]; then
     git clone "${REPO_DQLITE}" --depth 1 --branch "${TAG_DQLITE}" > /dev/null
     cd dqlite
     autoreconf -i > /dev/null
+    # dqlite v1.18.2 triggers -Werror=maybe-musttail-local-addr on GCC 15.
+    DQLITE_EXTRA_CFLAGS=""
+    if "${CC:-cc}" -Wno-error=maybe-musttail-local-addr -x c -c /dev/null -o /dev/null 2>/dev/null; then
+      DQLITE_EXTRA_CFLAGS="-Wno-error=maybe-musttail-local-addr"
+    fi
     ./configure --enable-build-raft \
-      CFLAGS="-g -I${BUILD_DIR}/sqlite -I${BUILD_DIR}/libuv/include -I${BUILD_DIR}/lz4/lib -Werror=implicit-function-declaration" \
+      CFLAGS="-g -I${BUILD_DIR}/sqlite -I${BUILD_DIR}/libuv/include -I${BUILD_DIR}/lz4/lib -Werror=implicit-function-declaration ${DQLITE_EXTRA_CFLAGS}" \
       LDFLAGS=" -L${BUILD_DIR}/libuv/.libs -L${BUILD_DIR}/lz4/lib -L${BUILD_DIR}/libnsl/src" \
       UV_CFLAGS="-I${BUILD_DIR}/libuv/include" \
       UV_LIBS="-L${BUILD_DIR}/libuv/.libs" \
