@@ -78,6 +78,15 @@ jobs:
           sudo systemctl restart snap.microk8s.daemon-k8s-dqlite.service
           sudo microk8s status --wait-ready --timeout=300
 
+      - name: Verify patched binaries are bind-mounted
+        run: |
+          findmnt /snap/microk8s/current/bin/k8s-dqlite
+          cmp /tmp/k8s-dqlite /snap/microk8s/current/bin/k8s-dqlite
+          cmp /tmp/dqlite /snap/microk8s/current/bin/dqlite
+          PID=$(systemctl show -p MainPID --value snap.microk8s.daemon-k8s-dqlite.service)
+          test "$PID" -gt 0
+          sudo cmp /tmp/k8s-dqlite "/proc/$PID/exe"
+
       - name: Run MicroK8s smoke test
         run: |
           cd microk8s
@@ -87,11 +96,6 @@ jobs:
         run: |
           # Check that dqlite service is running
           sudo systemctl is-active snap.microk8s.daemon-k8s-dqlite.service
-
-          # Verify patched binaries are bind-mounted
-          findmnt /snap/microk8s/current/bin/k8s-dqlite
-          cmp /tmp/k8s-dqlite /snap/microk8s/current/bin/k8s-dqlite
-          cmp /tmp/dqlite /snap/microk8s/current/bin/dqlite
           
           # Show k8s-dqlite process info
           ps aux | grep k8s-dqlite | grep -v grep || true
