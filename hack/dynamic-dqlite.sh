@@ -99,7 +99,7 @@ if [ ! -f "${BUILD_DIR}/dqlite/libdqlite.la" ]; then
       DQLITE_EXTRA_CFLAGS="-Wno-error=maybe-musttail-local-addr"
     fi
     ./configure --enable-build-raft \
-      CFLAGS="-g -I${BUILD_DIR}/sqlite -I${BUILD_DIR}/libuv/include -I${BUILD_DIR}/lz4/lib -Werror=implicit-function-declaration ${DQLITE_EXTRA_CFLAGS}" \
+      CFLAGS="-g -I${BUILD_DIR}/sqlite -I${BUILD_DIR}/libuv/include -I${BUILD_DIR}/lz4/lib -Werror=implicit-function-declaration -Wno-error=discarded-qualifiers ${DQLITE_EXTRA_CFLAGS}" \
       LDFLAGS=" -L${BUILD_DIR}/libuv/.libs -L${BUILD_DIR}/lz4/lib -L${BUILD_DIR}/libnsl/src" \
       UV_CFLAGS="-I${BUILD_DIR}/libuv/include" \
       UV_LIBS="-L${BUILD_DIR}/libuv/.libs" \
