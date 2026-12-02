@@ -140,10 +140,13 @@ jobs:
           git reset --hard $BASE_SHA
           BASE_ENV_HASH=$(sha256sum hack/env.sh | awk '{print $1}')
           if [ "$TARGET_ENV_HASH" != "$BASE_ENV_HASH" ]; then
-            # Move target deps aside and restore them on exit so actions/cache's
-            # post-job upload saves the PR's deps, not BASE_SHA's.
+            # Move target deps aside and isolate GOCACHE so BASE_SHA does not
+            # reuse cgo artifacts built against the PR's headers/libs, and
+            # restore target deps on exit so actions/cache saves the PR's deps.
+            BASE_GOCACHE=$(mktemp -d)
+            export GOCACHE="$BASE_GOCACHE"
             mv hack/.deps/static hack/.deps/static-target
-            trap 'rm -rf hack/.deps/static && mv hack/.deps/static-target hack/.deps/static' EXIT
+            trap 'rm -rf hack/.deps/static "$BASE_GOCACHE" && mv hack/.deps/static-target hack/.deps/static' EXIT
             rm -rf hack/.build/static
             hack/static-dqlite.sh
           fi
