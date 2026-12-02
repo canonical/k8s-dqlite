@@ -126,7 +126,7 @@ if [ ! -f "${BUILD_DIR}/dqlite/libdqlite.la" ]; then
     autoreconf -i > /dev/null
     # dqlite v1.18.2 triggers -Werror=maybe-musttail-local-addr on GCC 15.
     DQLITE_EXTRA_CFLAGS=""
-    if "${CC:-cc}" -Wno-error=maybe-musttail-local-addr -x c -c /dev/null -o /dev/null 2>/dev/null; then
+    if ${CC:-cc} -Wno-error=maybe-musttail-local-addr -x c -c /dev/null -o /dev/null 2>/dev/null; then
       DQLITE_EXTRA_CFLAGS="-Wno-error=maybe-musttail-local-addr"
     fi
     ./configure --disable-shared --enable-build-raft \
