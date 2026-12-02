@@ -82,19 +82,18 @@ jobs:
         run: |
           cd microk8s
           sudo apt-get update
-          sudo apt-get install -y tox python3-pip
-          pip3 install -r tests/requirements.txt
+          sudo apt-get install -y tox python3-dev
 
       - name: Run simple integration tests
         run: |
           cd microk8s
-          sudo -E python -m pytest -rA -s tests/test-simple.py
+          sudo tox -e simple
 
       - name: Run clustering unit tests
         run: |
           cd microk8s
           # Run unit tests for join/leave operations with dqlite
-          sudo -E tox -e cluster
+          sudo tox -e cluster
 
   performance:
     name: Performance Benchmarks
