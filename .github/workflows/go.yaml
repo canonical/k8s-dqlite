@@ -95,16 +95,12 @@ jobs:
         run: |
           echo "model=$(cat /proc/cpuinfo | awk -F ': ' '/model name/ { print $2; exit }')" >> $GITHUB_OUTPUT
           echo count=$(nproc) >> $GITHUB_OUTPUT
-      - name: Get Dqlite version
-        run: |
-          source hack/env.sh
-          echo "TAG_DQLITE=$TAG_DQLITE" >> $GITHUB_ENV
       - name: Cache Dqlite dependencies
         id: dqlite-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ github.workspace }}/hack/.deps/static
-          key: dqlite-cache-${{ runner.os }}-${{ env.TAG_DQLITE }}
+          key: dqlite-cache-${{ runner.os }}-${{ hashFiles('hack/env.sh') }}
       - name: Install Dqlite
         if: steps.dqlite-cache.outputs.cache-hit != 'true'
         run: |
@@ -139,8 +135,21 @@ jobs:
           CGO_LDFLAGS: -L${{ github.workspace }}/hack/.deps/static/lib -ldqlite -luv -llz4 -lsqlite3 -Wl,-z,stack-size=1048576
         run: |
           set -o pipefail
+          TARGET_ENV_HASH=$(sha256sum hack/env.sh | awk '{print $1}')
           git fetch origin $BASE_BRANCH
           git reset --hard $BASE_SHA
+          BASE_ENV_HASH=$(sha256sum hack/env.sh | awk '{print $1}')
+          if [ "$TARGET_ENV_HASH" != "$BASE_ENV_HASH" ]; then
+            # Move target deps aside and isolate GOCACHE so BASE_SHA does not
+            # reuse cgo artifacts built against the PR's headers/libs, and
+            # restore target deps on exit so actions/cache saves the PR's deps.
+            BASE_GOCACHE=$(mktemp -d)
+            export GOCACHE="$BASE_GOCACHE"
+            mv hack/.deps/static hack/.deps/static-target
+            trap 'rm -rf hack/.deps/static "$BASE_GOCACHE" && mv hack/.deps/static-target hack/.deps/static' EXIT
+            rm -rf hack/.build/static
+            hack/static-dqlite.sh
+          fi
           go test                           \
               -timeout 1h                   \
               -tags libsqlite3 -v -p 1 ./...  \
