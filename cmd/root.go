@@ -68,6 +68,10 @@ var (
 				logrus.Warn("the --debug flag is deprecated, use --log-level instead")
 			}
 
+			if rootCmdOpts.diskMode {
+				logrus.Warn("the --disk-mode flag is deprecated and has no effect; dqlite dropped disk mode in v1.18.3")
+			}
+
 			if rootCmdOpts.profiling {
 				go func() {
 					logrus.WithField("address", rootCmdOpts.profilingAddress).Print("enable pprof endpoint")
@@ -146,7 +150,6 @@ var (
 				rootCmdOpts.dir,
 				rootCmdOpts.listen,
 				rootCmdOpts.tls,
-				rootCmdOpts.diskMode,
 				rootCmdOpts.clientSessionCacheSize,
 				rootCmdOpts.minTLSVersion,
 				rootCmdOpts.watchAvailableStorageInterval,
@@ -218,6 +221,7 @@ func init() {
 	rootCmd.Flags().StringVar(&rootCmdOpts.profilingAddress, "profiling-listen", "127.0.0.1:4000", "listen address for pprof endpoint")
 	rootCmd.Flags().StringVar(&rootCmdOpts.profilingDir, "profiling-dir", "", "directory to use for profiling data")
 	rootCmd.Flags().BoolVar(&rootCmdOpts.diskMode, "disk-mode", false, "(experimental) run dqlite store in disk mode")
+	rootCmd.Flags().MarkDeprecated("disk-mode", "dqlite dropped disk mode in v1.18.3; this flag is ignored and will be removed in a future release")
 	rootCmd.Flags().UintVar(&rootCmdOpts.clientSessionCacheSize, "tls-client-session-cache-size", 0, "ClientCacheSession size for dial TLS config")
 	rootCmd.Flags().StringVar(&rootCmdOpts.minTLSVersion, "min-tls-version", "tls12", "Minimum TLS version for dqlite endpoint (tls10|tls11|tls12|tls13). Default is tls12")
 	rootCmd.Flags().BoolVar(&rootCmdOpts.metrics, "metrics", false, "enable metrics endpoint")
