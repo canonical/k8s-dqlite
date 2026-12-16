@@ -19,10 +19,9 @@ We clone the canonical/microk8s repository and run their test suite with patched
 
 **Patching approach:**
 1. Install MicroK8s snap
-2. Stop MicroK8s services (`snap stop microk8s`)
-3. Replace `/snap/microk8s/current/bin/k8s-dqlite` and `/snap/microk8s/current/bin/dqlite` with our binaries
-4. Start MicroK8s services (`snap start microk8s`)
-5. Run tests
+2. Bind-mount the built `k8s-dqlite` and `dqlite` binaries over `/snap/microk8s/current/bin/`
+3. Restart `snap.microk8s.daemon-k8s-dqlite.service`
+4. Wait for MicroK8s to become ready and run tests
 
 ### 2. Performance Benchmarks
 
@@ -62,10 +61,12 @@ make static
 sudo snap install microk8s --classic
 
 # Patch binaries
-sudo snap stop microk8s
-sudo cp bin/static/k8s-dqlite /snap/microk8s/current/bin/k8s-dqlite
-sudo cp bin/static/dqlite /snap/microk8s/current/bin/dqlite
-sudo snap start microk8s
+sudo cp bin/static/k8s-dqlite /tmp/k8s-dqlite
+sudo cp bin/static/dqlite /tmp/dqlite
+sudo mount --bind /tmp/k8s-dqlite /snap/microk8s/current/bin/k8s-dqlite
+sudo mount --bind /tmp/dqlite /snap/microk8s/current/bin/dqlite
+sudo systemctl restart snap.microk8s.daemon-k8s-dqlite.service
+sudo microk8s status --wait-ready --timeout=300
 
 # Clone MicroK8s and run tests
 git clone https://github.com/canonical/microk8s.git /tmp/microk8s
